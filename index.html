@@ -30,10 +30,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&amp;display=swap">
   <!-- Bump ?v= on every link whenever a CSS or JS file changes, so returning visitors get the new files. portfolio.js passes it on to the home graph scripts. -->
-  <link rel="stylesheet" href="./portfolio.css?v=20261128-4">
-  <script src="./portfolio.js?v=20261128-4" defer></script>
-  <script src="./about-character-contours.js?v=20261128-4" defer></script>
-  <script src="./about-character.js?v=20261128-4" defer></script>
+  <link rel="stylesheet" href="./portfolio.css?v=20261129-4">
+  <script src="./portfolio.js?v=20261129-4" defer></script>
+  <script src="./about-character-contours.js?v=20261129-4" defer></script>
+  <script src="./about-character.js?v=20261129-4" defer></script>
 </head>
 <body>
   <svg class="workflow-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0">
@@ -49,28 +49,14 @@
     <symbol id="icon-chevron" viewBox="0 0 24 24">
       <path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
     </symbol>
-    <!-- Project icons for the index strip. -->
+    <!-- Map pin for the NorSked phone search field. -->
     <symbol id="icon-pin" viewBox="0 0 24 24">
       <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-10.6a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21Z"/><circle cx="12" cy="10.4" r="2.4"/></g>
     </symbol>
-    <symbol id="icon-book" viewBox="0 0 24 24">
-      <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.8c2.9-1.3 5.8-1.2 8.5.6 2.7-1.8 5.6-1.9 8.5-.6v12.4c-2.9-1.3-5.8-1.2-8.5.6-2.7-1.8-5.6-1.9-8.5-.6Z"/><path d="M12 6.4v12.4"/></g>
-    </symbol>
-    <symbol id="icon-rubric" viewBox="0 0 24 24">
-      <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="16.5" rx="2.5"/><path d="M9 4.5v-.9c0-.6.4-1.1 1-1.1h4c.6 0 1 .5 1 1.1v.9"/><path d="m8.8 12.8 2.2 2.2 4.4-4.6"/></g>
-    </symbol>
-    <symbol id="icon-clinic" viewBox="0 0 24 24">
-      <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/></g>
-    </symbol>
-    <symbol id="icon-sheet" viewBox="0 0 24 24">
-      <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10"/></g>
-    </symbol>
-    <symbol id="icon-calendar" viewBox="0 0 24 24">
-      <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></g><circle cx="12" cy="15" r="1.5" fill="currentColor"/>
-    </symbol>
-    <symbol id="icon-chat" viewBox="0 0 24 24">
-      <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5A2.5 2.5 0 0 1 7 4h10a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 17 16h-5.5L7 19.8V16a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M8.5 9h7M8.5 12h4.5"/></g>
-    </symbol>
+    <!-- Shadow under the raised layer of each project strip miniature, in the miniatures' 120 × 90 drawing units. -->
+    <filter id="mini-lift" filterUnits="userSpaceOnUse" x="-10" y="-10" width="140" height="110" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="1.2" stdDeviation="1.3" flood-color="#000" flood-opacity=".14"/>
+    </filter>
   </svg>
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header">
@@ -136,6 +122,7 @@
           <a class="progress-step" data-progress-prev href="#results" aria-label="All projects"><svg class="project-arrow progress-arrow-back" aria-hidden="true"><use href="#project-arrow"/></svg></a>
           <a class="progress-step" data-progress-next href="#norti" aria-label="Next project: Norti Learning Lab"><svg class="project-arrow" aria-hidden="true"><use href="#project-arrow"/></svg></a>
           <ol class="progress-track" aria-hidden="true"></ol>
+          <span class="sr-only" aria-live="polite" data-progress-status></span>
         </div>
       </nav>
 
@@ -146,40 +133,149 @@
         </div>
         <p class="project-link-notice" id="project-link-notice" hidden>That project link couldn’t be found. <a href="#results">Browse all projects</a>.</p>
         <nav id="results" aria-label="Browse projects" data-reveal>
-          <!-- Tag colours match the home graph's branches: Clinical, QA, and Education. -->
+          <!-- Each miniature sketches the project's own interface on one shared 120 × 90 template. The --mini-* tokens in portfolio.css colour all seven; the showcases below keep each product's colours. -->
           <ul class="project-list" role="list">
-            <li><a class="project-preview" href="#norsked" data-tag="clinical">
-              <span class="project-icon" aria-hidden="true"><svg><use href="#icon-pin"/></svg></span>
+            <li><a class="project-preview" href="#norsked">
+              <span class="project-icon" aria-hidden="true"><svg viewBox="0 0 120 90">
+                <rect class="mini-panel" x="8" y="12.5" width="104" height="14" rx="7"/>
+                <path class="mini-ink" d="M17 24s-3.4-3-3.4-5.6a3.4 3.4 0 0 1 6.8 0c0 2.6-3.4 5.6-3.4 5.6Z"/>
+                <path class="mini-text" d="M26 19.5h30"/>
+                <g class="mini-raise">
+                  <rect class="mini-panel" x="8" y="32.5" width="104" height="25" rx="7"/>
+                  <rect class="mini-fill" x="14" y="38" width="14" height="14" rx="4"/>
+                  <path class="mini-title" d="M34 41.5h30"/>
+                  <path class="mini-text" d="M34 49h20"/>
+                  <rect class="mini-fill" x="86" y="39.5" width="20" height="11" rx="3.5"/>
+                </g>
+                <rect class="mini-panel" x="35.3" y="64.5" width="22" height="13" rx="4"/>
+                <rect class="mini-panel" x="62.7" y="64.5" width="22" height="13" rx="4"/>
+                <rect class="mini-panel" x="90" y="64.5" width="22" height="13" rx="4"/>
+                <path class="mini-text" d="M42 71h8.6M69.4 71h8.6M96.7 71h8.6"/>
+                <g class="mini-focus"><rect class="mini-fill" x="8" y="64.5" width="22" height="13" rx="4"/></g>
+                <rect class="mini-paper" x="14.5" y="69.25" width="9" height="3.5" rx="1.75"/>
+              </svg></span>
               <strong>NorSked</strong>
               <span class="project-tag">Clinical</span>
             </a></li>
-            <li><a class="project-preview" href="#norti" data-tag="education">
-              <span class="project-icon" aria-hidden="true"><svg><use href="#icon-book"/></svg></span>
+            <li><a class="project-preview" href="#norti">
+              <span class="project-icon" aria-hidden="true"><svg viewBox="0 0 120 90">
+                <rect class="mini-panel" x="8" y="8" width="26" height="74" rx="7"/>
+                <path class="mini-title" d="M14.5 17h13"/>
+                <path class="mini-text" d="M14.5 27h12M14.5 36h9M14.5 51h11M14.5 60h8M14.5 69h12"/>
+                <path class="mini-title" d="M42 15.5h34"/>
+                <path class="mini-rule" d="M88 15.5h22"/>
+                <path class="mini-title" d="M88 15.5h4"/>
+                <rect class="mini-panel" x="40" y="24" width="72" height="15" rx="5"/>
+                <rect class="mini-panel" x="40" y="62" width="72" height="15" rx="5"/>
+                <circle class="mini-panel" cx="48" cy="31.5" r="3"/>
+                <circle class="mini-panel" cx="48" cy="69.5" r="3"/>
+                <path class="mini-text" d="M56 31.5h30M56 69.5h26"/>
+                <g class="mini-raise">
+                  <rect class="mini-panel" x="40" y="43" width="72" height="15" rx="5"/>
+                  <g class="mini-focus">
+                    <circle class="mini-fill" cx="48" cy="50.5" r="3.5"/>
+                    <path class="mini-text" d="M56 50.5h22"/>
+                    <path class="mini-path" d="m100 50.5 2.6 2.6 5-5.3"/>
+                  </g>
+                </g>
+              </svg></span>
               <strong>Norti Learning Lab</strong>
               <span class="project-tag">Education</span>
             </a></li>
-            <li><a class="project-preview" href="#internship-grading" data-tag="education">
-              <span class="project-icon" aria-hidden="true"><svg><use href="#icon-rubric"/></svg></span>
+            <li><a class="project-preview" href="#internship-grading">
+              <span class="project-icon" aria-hidden="true"><svg viewBox="0 0 120 90">
+                <rect class="mini-panel" x="8" y="9" width="64" height="72" rx="7"/>
+                <path class="mini-title" d="M15 18h26"/>
+                <path class="mini-rule" d="M15 26h50"/>
+                <rect class="mini-fill" x="15" y="32" width="8" height="8" rx="2"/>
+                <rect class="mini-fill" x="15" y="46" width="8" height="8" rx="2"/>
+                <rect class="mini-fill" x="15" y="60" width="8" height="8" rx="2"/>
+                <path class="mini-mark" d="m17 36.2 1.6 1.6 2.9-3.1m-4.5 15.5 1.6 1.6 2.9-3.1m-4.5 15.5 1.6 1.6 2.9-3.1"/>
+                <path class="mini-text" d="M29 36h24M29 50h18M29 64h22"/>
+                <g class="mini-raise">
+                  <rect class="mini-panel" x="58" y="35" width="54" height="46" rx="7"/>
+                  <path class="mini-text" d="M65 44h20"/>
+                  <rect class="mini-ink" x="65" y="51" width="26" height="8" rx="2.5"/>
+                  <path class="mini-text" d="M65 70h40"/>
+                  <g class="mini-focus"><path class="mini-text" d="M65 70h34"/></g>
+                </g>
+              </svg></span>
               <strong>Internship Grading</strong>
               <span class="project-tag">Education</span>
             </a></li>
-            <li><a class="project-preview" href="#opd-hub" data-tag="clinical">
-              <span class="project-icon" aria-hidden="true"><svg><use href="#icon-clinic"/></svg></span>
+            <li><a class="project-preview" href="#opd-hub">
+              <span class="project-icon" aria-hidden="true"><svg viewBox="0 0 120 90">
+                <g class="mini-raise">
+                  <rect class="mini-panel" x="8" y="10" width="104" height="26" rx="7"/>
+                  <rect class="mini-fill" x="14" y="16" width="14" height="14" rx="4"/>
+                  <path class="mini-ink" d="M21 18.7a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 0 1 0-4.8ZM16.8 28.5a4.2 4.2 0 0 1 8.4 0Z"/>
+                  <path class="mini-title" d="M34 19.5h30"/>
+                  <path class="mini-text" d="M34 27h46"/>
+                </g>
+                <rect class="mini-panel" x="8" y="42" width="104" height="38" rx="7"/>
+                <path class="mini-rule" d="M22 55.5h76"/>
+                <circle class="mini-panel" cx="98" cy="55.5" r="6"/>
+                <path class="mini-title" d="M22 55.5h38"/>
+                <circle class="mini-ink" cx="22" cy="55.5" r="6"/>
+                <g class="mini-focus"><circle class="mini-fill" cx="60" cy="55.5" r="6"/></g>
+                <path class="mini-knock" d="m19.3 55.6 1.8 1.8 3.6-3.7m32.6 1.9 1.8 1.8 3.6-3.7"/>
+                <path class="mini-text" d="M15 71.5h14M53 71.5h14M91 71.5h14"/>
+              </svg></span>
               <strong>OPD Hub</strong>
               <span class="project-tag">Clinical</span>
             </a></li>
-            <li><a class="project-preview" href="#agentnortem" data-tag="qa">
-              <span class="project-icon" aria-hidden="true"><svg><use href="#icon-sheet"/></svg></span>
+            <li><a class="project-preview" href="#agentnortem">
+              <span class="project-icon" aria-hidden="true"><svg viewBox="0 0 120 90">
+                <rect class="mini-panel" x="8" y="9" width="104" height="64" rx="7"/>
+                <path class="mini-title" d="M15 17.5h34"/>
+                <rect class="mini-fill" x="14" y="24" width="92" height="8" rx="2.5"/>
+                <path class="mini-rule" d="M14 42h92M14 52h92M14 62h92M58 24v38M82 24v38"/>
+                <path class="mini-title" d="M18 28h16M62 28h10M86 28h10M18 57h14M86 57h14"/>
+                <path class="mini-text" d="M18 37h22M62 37h8M86 37h12M18 47h18M62 47h8M86 47h12"/>
+                <g class="mini-raise">
+                  <rect class="mini-panel" x="62" y="65" width="50" height="16" rx="8"/>
+                  <g class="mini-focus">
+                    <circle class="mini-fill" cx="70.5" cy="73" r="4.6"/>
+                    <path class="mini-text" d="M79.5 73h24"/>
+                  </g>
+                  <path class="mini-knock" d="m68.3 73.1 1.5 1.5 2.9-3.1"/>
+                </g>
+              </svg></span>
               <strong>AgentNortem</strong>
               <span class="project-tag">QA</span>
             </a></li>
-            <li><a class="project-preview" href="#scheduling" data-tag="clinical">
-              <span class="project-icon" aria-hidden="true"><svg><use href="#icon-calendar"/></svg></span>
+            <li><a class="project-preview" href="#scheduling">
+              <span class="project-icon" aria-hidden="true"><svg viewBox="0 0 120 90">
+                <rect class="mini-panel" x="8" y="8" width="104" height="74" rx="7"/>
+                <path class="mini-title" d="M19.7 19h7M38.1 19h7M56.5 19h7M74.9 19h7M93.3 19h7"/>
+                <path class="mini-rule" d="M14 28h92M14 53h92M32.4 28v48M50.8 28v48M69.2 28v48M87.6 28v48"/>
+                <g class="mini-focus"><path class="mini-path" d="M23.2 40.5c14 0 18 25 36.8 25s22.8-25 36.8-25" stroke-dasharray=".1 4.6"/></g>
+                <g class="mini-raise">
+                  <rect class="mini-panel" x="15.2" y="35.5" width="16" height="10" rx="3"/>
+                  <rect class="mini-panel" x="52" y="60.5" width="16" height="10" rx="3"/>
+                  <rect class="mini-panel" x="88.8" y="35.5" width="16" height="10" rx="3"/>
+                  <g class="mini-focus"><path class="mini-text" d="M20.2 40.5h6M57 65.5h6M93.8 40.5h6"/></g>
+                </g>
+              </svg></span>
               <strong>Patient Scheduling</strong>
               <span class="project-tag">Clinical</span>
             </a></li>
-            <li><a class="project-preview" href="#internship-feedback" data-tag="education">
-              <span class="project-icon" aria-hidden="true"><svg><use href="#icon-chat"/></svg></span>
+            <li><a class="project-preview" href="#internship-feedback">
+              <span class="project-icon" aria-hidden="true"><svg viewBox="0 0 120 90">
+                <path class="mini-panel" d="M15 26h30a7 7 0 0 1 7 7v18a7 7 0 0 1-7 7H24l-7 6v-6h-2a7 7 0 0 1-7-7V33a7 7 0 0 1 7-7Z"/>
+                <path class="mini-title" d="M15 35h22"/>
+                <path class="mini-text" d="M15 43h30M15 50h22"/>
+                <g class="mini-focus">
+                  <path class="mini-path" d="M52 42h5c6 0 5-21 11-21h2M57 42c6 0 5 21 11 21h2"/>
+                  <circle class="mini-fill" cx="57" cy="42" r="2.4"/>
+                </g>
+                <g class="mini-raise">
+                  <path class="mini-panel" d="M76 9h30a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6H84l-6 5v-5h-2a6 6 0 0 1-6-6V15a6 6 0 0 1 6-6Z"/>
+                  <path class="mini-panel" d="M76 51h30a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6H84l-6 5v-5h-2a6 6 0 0 1-6-6V57a6 6 0 0 1 6-6Z"/>
+                  <path class="mini-title" d="M77 17.5h22M77 59.5h18"/>
+                  <path class="mini-text" d="M77 25h28M77 67h24"/>
+                </g>
+              </svg></span>
               <strong>Internship Feedback</strong>
               <span class="project-tag">Education</span>
             </a></li>
@@ -194,7 +290,6 @@
             <header class="showcase-head">
               <div class="showcase-eyebrow" data-reveal>
                 <h3 class="project-name" id="nor-title" tabindex="-1" data-editable="nor-title">NorSked</h3>
-                <span class="project-tag">Clinical</span>
               </div>
               <p class="project-headline" data-reveal>Find therapy closer to home</p>
               <p class="project-description" data-editable="nor-feature-description" data-reveal><span class="product-name">NorSked</span> helps patients in the Philippines find Physical Therapists, Occupational Therapists, and Speech-Language Pathologists. Patients can request a visit, and therapists manage bookings from a private workspace.</p>
@@ -267,7 +362,6 @@
             <header class="showcase-head">
               <div class="showcase-eyebrow" data-reveal>
                 <h3 class="project-name" id="norti-title" tabindex="-1">Norti Learning Lab</h3>
-                <span class="project-tag">Education</span>
               </div>
               <p class="project-headline" data-reveal>Turn practice into a study plan</p>
               <p class="project-description" data-editable="norti-description" data-reveal>Norti Learning Lab helps Physical Therapy learners prepare for clinical exams with self-paced practice, answer explanations, and a record of past sessions.</p>
@@ -368,7 +462,6 @@
                 <div class="tile-head" data-reveal>
                   <div class="tile-eyebrow">
                     <h4 class="project-name" id="grading-title" tabindex="-1">Internship Grading</h4>
-                    <span class="project-tag">Education</span>
                   </div>
                   <p class="project-headline">Move intern assessments online</p>
                   <p class="project-description" data-editable="grading-description">Clinical instructors use this portal to score interns, record feedback, and review reports. It moved the Clinical Skills Assessment online and eliminated printed grading sheets.</p>
@@ -428,7 +521,6 @@
                 <div class="tile-head" data-reveal>
                   <div class="tile-eyebrow">
                     <h4 class="project-name" id="opd-title" tabindex="-1">OPD Hub</h4>
-                    <span class="project-tag">Clinical</span>
                   </div>
                   <p class="project-headline">Keep outpatient visits in one place</p>
                   <p class="project-description" data-editable="opd-description">Outpatient Physical Therapy staff use OPD Hub to coordinate appointments, document the treatment delivered, and reconcile the day’s visits.</p>
@@ -492,7 +584,6 @@
                 <div class="tile-head" data-reveal>
                   <div class="tile-eyebrow">
                     <h4 class="project-name" id="agent-title" tabindex="-1" data-editable="agent-title">AgentNortem</h4>
-                    <span class="project-tag">QA</span>
                   </div>
                   <p class="project-headline">Test the tracker from the buyer’s side</p>
                   <p class="project-description" data-editable="agent-summary"><span class="product-name">AgentNortem</span> is a spreadsheet-based costing tracker released in three editions for small food businesses in the Philippines.</p>
@@ -552,7 +643,6 @@
                 <div class="tile-head" data-reveal>
                   <div class="tile-eyebrow">
                     <h4 class="project-name" id="scheduling-title" tabindex="-1" data-editable="scheduling-title">Patient Scheduling</h4>
-                    <span class="project-tag">Clinical</span>
                   </div>
                   <p class="project-headline">Plan visits and follow-ups with less manual work</p>
                   <p class="project-description" data-editable="scheduling-summary">An AI-assisted workflow proposes visit times and follow-ups around availability and travel distance.</p>
@@ -616,7 +706,6 @@
                 <div class="tile-head" data-reveal>
                   <div class="tile-eyebrow">
                     <h4 class="project-name" id="feedback-title" tabindex="-1">Internship Feedback</h4>
-                    <span class="project-tag">Education</span>
                   </div>
                   <p class="project-headline">Organize feedback by rotation</p>
                   <p class="project-description">Interns submit feedback through one portal, and internship coordinators can review responses by outpatient or inpatient rotation.</p>
@@ -768,9 +857,10 @@
       </div>
       <section class="story-band experience-highlights" aria-labelledby="experience-highlights-title">
         <div class="wrap">
-          <div class="band-heading highlights-heading">
-            <h3 id="experience-highlights-title" data-reveal>Selected contributions<span class="period">.</span></h3>
+          <!-- Centred like the Purpose and About headings, with the character watering its plant above it. -->
+          <div class="band-heading">
             <span class="story-character story-watering" aria-hidden="true" data-reveal="fade"></span>
+            <h3 id="experience-highlights-title" data-reveal>Selected contributions<span class="period">.</span></h3>
           </div>
           <div class="experience-outcomes">
             <details name="experience-highlight" data-reveal>
@@ -802,18 +892,18 @@
 
     <section class="section about" id="about" data-portfolio-view="about" aria-labelledby="about-title">
       <div class="wrap">
-        <div class="about-profile">
-          <div data-view-enter>
-            <p class="eyebrow">About me</p>
-            <h2 id="about-title" data-reveal="sweep">Adrian Calderon<span class="period">.</span></h2>
+        <!-- A centred opening, set like the Purpose page. The open page around it belongs to the roaming
+             character, which measures each block here and walks around them. -->
+        <div class="page-intro about-profile">
+          <p class="eyebrow" data-view-enter>About me</p>
+          <h2 id="about-title" data-reveal="sweep" data-view-enter>Adrian Calderon<span class="period">.</span></h2>
+          <div class="about-credentials" data-view-enter>
             <p class="credential" data-editable="credential-education">BS Physical Therapy · Lorma Colleges, 2019</p>
             <p class="credential" data-editable="credential-training">Certified Sports Physical Therapist</p>
           </div>
-          <div data-view-enter>
-            <p class="lead" data-editable="about-summary">I’m a Physical Therapist with experience in Clinical Rehabilitation, Hospital Operations, and Health Program Coordination. My independent software projects have given me hands-on experience in AI-Assisted Development, Product Planning, Quality Assurance, and Automation.</p>
-            <p data-editable="about-focus">I translate operational needs into requirements, check how an application behaves, and coordinate implementation and testing. I’m interested in Healthcare Technology, Software QA, and Workflow Automation.</p>
-          </div>
-          <!-- Introduces the roaming character; hidden when motion is reduced, since the character then stays still. -->
+          <p class="lead" data-editable="about-summary" data-view-enter>I’m a Physical Therapist with experience in Clinical Rehabilitation, Hospital Operations, and Health Program Coordination. My independent software projects have given me hands-on experience in AI-Assisted Development, Product Planning, Quality Assurance, and Automation.</p>
+          <p class="about-focus" data-editable="about-focus" data-view-enter>I translate operational needs into requirements, check how an application behaves, and coordinate implementation and testing. I’m interested in Healthcare Technology, Software QA, and Workflow Automation.</p>
+          <!-- How to play, as a quiet line of text. Hidden when motion is reduced, since the character then stays still. -->
           <p class="about-hint" data-view-enter><span class="about-hint-dot" aria-hidden="true"></span>Meet the character on this page. Click or tap it to play peekaboo.</p>
         </div>
         <div class="expertise">
