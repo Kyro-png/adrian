@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import ForceGraph2D from 'react-force-graph-2d';
 import { healthSymbols } from './health-symbols.js';
 
-// Set by mountHeroGraph. The lite bundle leaves it empty, so it ships without Three.js and draws in 2D.
+// Set by mountHeroGraph. Every screen gets the 3D graph; it draws in 2D only where the browser has no WebGL.
 let ForceGraph3D = null;
 
 const idleDelay = 2400;
