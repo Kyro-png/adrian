@@ -43,7 +43,6 @@ const builds = await Promise.all([
     outfile: 'hero-graph-renderer.js',
   }),
   build({ ...options, entryPoints: ['src/hero-motion.jsx'], plugins: [sharedThree], outfile: 'hero-motion.js' }),
-  build({ ...options, entryPoints: ['src/hero-motion-lite.jsx'], outfile: 'hero-motion-lite.js' }),
 ]);
 
 const files = builds.flatMap((result) => result.outputFiles);
