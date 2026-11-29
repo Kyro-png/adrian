@@ -46,6 +46,8 @@
   /* Editorial title sizes shared by every page: page openings and the bands inside them. */
   --fs-page-title: clamp(3rem, 1.6rem + 6.2vw, 6.75rem);
   --fs-band-title: clamp(2.25rem, 1.35rem + 3.9vw, 4.75rem);
+  /* The space above and below each band, so every section change keeps one rhythm. */
+  --band-space: clamp(72px, 9vw, 136px);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -482,26 +484,9 @@ html:has(:is(#home, #contact):not([hidden])) .site-header .nav-contact:focus-vis
 [data-tag] { --tag-color: var(--branch-clinical); --accent: #0F766E; --accent-on-dark: #5FD0C2; --tint: #E2F3F0; }
 [data-tag="education"] { --tag-color: var(--branch-education); --accent: #3466A8; --accent-on-dark: #8DB6EB; --tint: #E7EFFA; }
 [data-tag="qa"], [data-tag="technology"] { --tag-color: var(--branch-qa); --accent: #A84B0C; --accent-on-dark: #FB923C; --tint: #FCEDE2; }
-.work .norsked-feature, .work .project-preview[href="#norsked"] { --accent: #9A3C0C; --accent-on-dark: #FF9349; --tint: #FFEBDD; --brand: #FF9349; }
+.work .norsked-feature { --accent: #9A3C0C; --accent-on-dark: #FF9349; --tint: #FFEBDD; --brand: #FF9349; }
 .work [data-tag] { --project-accent: var(--accent); }
 .work .showcase-dark, .work .tile-dark { --project-accent: var(--accent-on-dark); }
-
-.work .project-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: .4rem;
-  width: fit-content;
-  padding: .22rem .62rem .22rem .5rem;
-  border-radius: 999px;
-  background: var(--tint);
-  color: var(--accent);
-  font-size: .78rem;
-  font-weight: 600;
-  letter-spacing: .01em;
-  line-height: 1.4;
-}
-.work .project-tag::before { content: ''; flex: none; width: .45rem; aspect-ratio: 1; border-radius: 50%; background: var(--tag-color); }
-.showcase-dark .project-tag, .tile-dark .project-tag { background: rgb(255 255 255 / .1); color: var(--accent-on-dark); }
 
 /* Page heading and the project strip. */
 .work-intro {
@@ -532,6 +517,12 @@ html:has(:is(#home, #contact):not([hidden])) .site-header .nav-contact:focus-vis
 }
 #results { width: 100%; margin-top: clamp(36px, 5vw, 64px); }
 .project-list {
+  /* Miniature palette: neutrals from the Apple tokens, plus the accent for the selected project. */
+  --mini-paper: var(--apple-white);
+  --mini-fill: #E8E8ED;
+  --mini-line: var(--hairline);
+  --mini-ink: var(--apple-ink-2);
+  --mini-focus: var(--apple-ink);
   display: flex;
   justify-content: flex-start;
   justify-content: safe center;
@@ -547,40 +538,95 @@ html:has(:is(#home, #contact):not([hidden])) .site-header .nav-contact:focus-vis
 .project-list::-webkit-scrollbar { display: none; }
 .project-list > li { flex: none; scroll-snap-align: center; }
 .project-preview {
+  position: relative;
   display: grid;
   justify-items: center;
   align-content: start;
   gap: .45rem;
   width: clamp(94px, 8.6vw, 128px);
   min-height: 44px;
-  padding: .55rem .3rem .45rem;
+  padding: .55rem .3rem .75rem;
   border-radius: 18px;
   color: var(--text-1);
   text-align: center;
 }
+/* Project miniatures (the inline SVGs in index.html): one frame, one palette, one raised layer, and one
+   focal element each, so the projects differ only by the interface they sketch. */
+.project-preview[aria-current] { --mini-focus: var(--apple-blue); }
 .project-icon {
-  display: grid;
-  place-items: center;
-  width: clamp(54px, 4.4vw, 64px);
-  aspect-ratio: 1;
+  display: block;
+  width: clamp(80px, 6.8vw, 100px);
+  aspect-ratio: 4 / 3;
   margin-bottom: .2rem;
-  border-radius: 28%;
-  background: linear-gradient(150deg, var(--tint), color-mix(in srgb, var(--tag-color) 36%, #fff));
-  color: var(--accent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent);
+  /* 12.5% of the width on both axes, so the corners stay concentric with the panels inside. */
+  border-radius: 12.5% / 16.667%;
+  /* Lit from above. */
+  background: linear-gradient(rgb(255 255 255 / .6), rgb(255 255 255 / 0) 70%) var(--apple-gray);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .05), 0 1px 2px rgb(0 0 0 / .06), 0 10px 18px -12px rgb(0 0 0 / .3);
   transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s;
 }
-.project-preview[href="#norsked"] .project-icon { background: linear-gradient(150deg, #FFEBDD, #FFC49A); }
-.project-icon svg { width: 50%; height: 50%; }
+.project-icon svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.mini-panel, .mini-rule { stroke: var(--mini-line); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.mini-panel, .mini-paper { fill: var(--mini-paper); }
+.mini-fill { fill: var(--mini-fill); }
+.mini-ink { fill: var(--mini-ink); }
+.mini-rule, .mini-text, .mini-title, .mini-mark, .mini-knock, .mini-path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+/* Placeholder text: body lines and headings. */
+.mini-text { stroke: var(--mini-fill); stroke-width: 3.5px; }
+.mini-title { stroke: var(--mini-ink); stroke-width: 4px; }
+/* Check marks: grey on panels, white on the focal colour. */
+.mini-mark { stroke: var(--mini-ink); stroke-width: 1.6px; }
+.mini-knock { stroke: var(--mini-paper); stroke-width: 1.6px; }
+.mini-path { stroke: currentColor; stroke-width: 2px; }
+/* The focal element is ink at rest and takes the accent when its project is selected. */
+.mini-focus { color: var(--mini-focus); transition: color .35s; }
+.mini-focus .mini-fill { fill: currentColor; }
+.mini-focus .mini-text { stroke: currentColor; }
+/* The raised layer's shadow is defined once, as #mini-lift in the sprite at the top of index.html. */
+.mini-raise { filter: url(#mini-lift); transition: transform .35s cubic-bezier(.2,.8,.2,1); }
 .project-preview strong { font-size: .84rem; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; text-wrap: balance; transition: color .2s; }
-.project-list .project-tag { padding: 0; background: none; color: var(--text-2); font-size: .72rem; font-weight: 500; }
+.project-list .project-tag { color: var(--text-2); font-size: .72rem; font-weight: 500; line-height: 1.4; letter-spacing: .01em; }
 .project-preview:hover strong, .project-preview[aria-current] strong { color: var(--link); }
-.project-preview[aria-current] .project-icon { box-shadow: 0 0 0 2px var(--apple-white), 0 0 0 4px var(--accent); }
+/* The selected project gets a short accent underline that grows from the centre.
+   It is a border rather than a fill, so it stays visible in high-contrast mode. */
+.project-preview::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: calc(50% - 10px);
+  width: 20px;
+  border-top: 2px solid var(--apple-blue);
+  border-radius: 1px;
+  transform: scaleX(0);
+  transition: transform .35s cubic-bezier(.2,.8,.2,1);
+}
+.project-preview[aria-current]::after { transform: none; }
 .project-preview:focus-visible { outline-offset: -2px; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .project-preview:hover .project-icon {
-    transform: translateY(-3px) scale(1.05);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent), 0 12px 22px -12px color-mix(in srgb, var(--accent) 70%, transparent);
+  /* Hover and keyboard focus: the frame lifts, and the raised layer a little more. */
+  .project-preview:is(:hover, :focus-visible) .project-icon {
+    transform: translateY(-3px);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / .05), 0 2px 4px rgb(0 0 0 / .05), 0 16px 24px -14px rgb(0 0 0 / .32);
+  }
+  .project-preview:is(:hover, :focus-visible) .mini-raise { transform: translateY(-1px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Press: the frame settles back onto the page. */
+  .project-preview:active .project-icon {
+    transform: scale(.97);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / .05), 0 1px 1px rgb(0 0 0 / .06), 0 6px 10px -8px rgb(0 0 0 / .28);
+    transition-duration: .12s;
+  }
+}
+@media (max-width: 900px) {
+  /* Tablets and phones: the strip runs edge to edge and fades at the sides, so a row that is
+     slightly too wide scrolls instead of cutting a miniature off. When all seven fit, nothing moves. */
+  .project-list {
+    margin-inline: calc(50% - 50vw);
+    padding-inline: calc(50vw - 50%);
+    scroll-padding-inline: calc(50vw - 50%);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 28px), transparent);
   }
 }
 .project-link-notice {
@@ -657,28 +703,24 @@ html:has(:is(#home, #contact):not([hidden])) .site-header .nav-contact:focus-vis
   transform-origin: 50% 80%;
 }
 .progress-label:hover .progress-name { color: var(--apple-link); }
+/* Bare arrows: no circle behind them, the same 44px target. */
 .progress-step {
-  position: relative;
-  isolation: isolate;
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
+  border-radius: 10px;
   color: var(--apple-ink);
+  transition: color .2s;
 }
-.progress-step::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 5px;
-  border-radius: 50%;
-  background: #e8e8ed;
-  transition: background-color .2s;
-}
-.progress-step:hover::before { background: #dcdce1; }
-.progress-step .project-arrow { width: 1.05rem; height: 1.05rem; }
+.progress-step:hover { color: var(--apple-link); }
+.progress-step .project-arrow { width: 1.05rem; height: 1.05rem; transition: translate .2s cubic-bezier(.2,.8,.2,1); }
 .progress-arrow-back { transform: scaleX(-1); }
+@media (prefers-reduced-motion: no-preference) {
+  /* Press: the arrow nudges the way it points. */
+  .progress-step:active .project-arrow { translate: 2px 0; }
+  .progress-step:active .progress-arrow-back { translate: -2px 0; }
+}
 .progress-step:focus-visible, .progress-label:focus-visible { outline: 2px solid var(--apple-blue); outline-offset: -2px; }
 .progress-track {
   position: absolute;
@@ -1317,13 +1359,6 @@ html:has(:is(#home, #contact):not([hidden])) .site-header .nav-contact:focus-vis
 @media (max-width: 734px) {
   .bento-grid { grid-template-columns: minmax(0, 1fr); }
   .tile, .tile-wide, #internship-grading, #scheduling, #opd-hub, #agentnortem { grid-column: 1 / -1; }
-  .project-list {
-    margin-inline: calc(50% - 50vw);
-    padding-inline: calc(50vw - 50%);
-    scroll-padding-inline: calc(50vw - 50%);
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 28px), transparent);
-    mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 28px), transparent);
-  }
   .project-list > li { scroll-snap-align: start; }
   .showcase-stage { min-height: 0; padding-block: 8px; }
   .stage-map { width: min(80vw, 380px); transform: translateX(17%); }
@@ -1442,7 +1477,7 @@ details > summary:hover::after { background-color: color-mix(in srgb, currentCol
 }
 
 /* Full-width bands that carry the middle of each page's story. */
-.story-band { padding-block: clamp(72px, 9vw, 136px); background: var(--apple-gray); }
+.story-band { padding-block: var(--band-space); background: var(--apple-gray); }
 .band-heading {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1565,7 +1600,7 @@ details > summary:hover::after { background-color: color-mix(in srgb, currentCol
 }
 
 /* Experience: roles as a quiet list, contributions on a black band. */
-.experience-roles { padding-bottom: clamp(80px, 10vw, 150px); }
+.experience-roles { padding-bottom: var(--band-space); }
 .experience-roles .band-title { margin-bottom: clamp(24px, 3.4vw, 44px); }
 .experience-list { display: grid; border-top: 1px solid #d2d2d7; }
 .experience-list > details { min-width: 0; border-bottom: 1px solid #d2d2d7; }
@@ -1593,16 +1628,16 @@ details > summary:hover::after { background-color: color-mix(in srgb, currentCol
 .role-duties strong { display: block; color: var(--apple-ink); font-size: 1.0625rem; font-weight: 650; letter-spacing: -.012em; }
 .role-duties p { margin-top: .4rem; color: var(--apple-ink-2); font-size: .975rem; line-height: 1.5; }
 .role-links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-top: clamp(12px, 1.4vw, 18px); }
+/* Contributions: a black band with the shared centred heading, then four cards a row on desktops, two on
+   tablets, and one on phones (the Projects page's breakpoints). Every card has one shape: the figure at the
+   top, its label at the bottom, and the expand button in the bottom corner. The height leaves room for the
+   longest figure and label at each size, so the cards in a row match whatever they say. */
 .experience-highlights { background: var(--apple-black); color: #F5F5F7; }
-.highlights-heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 1rem 2rem;
-  text-align: start;
-}
 .experience-outcomes {
+  --card-pad: clamp(20px, 2.2vw, 28px);
+  --stat-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.75rem);
+  --stat-lines: 2;
+  --label-lines: 3;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: start;
@@ -1612,28 +1647,39 @@ details > summary:hover::after { background-color: color-mix(in srgb, currentCol
 .experience-outcomes details:hover, .experience-outcomes details[open] { background: #2a2a2d; }
 .experience-outcomes summary {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 1.65rem;
-  align-items: start;
-  gap: .75rem;
-  min-height: clamp(150px, 14vw, 200px);
-  padding: clamp(20px, 2.2vw, 28px);
+  grid-template: "stat stat" 1fr "label toggle" auto / minmax(0, 1fr) auto;
+  gap: 1rem;
+  min-height: calc(var(--card-pad) * 2 + var(--stat-size) * var(--stat-lines) * 1.05 + 1rem + var(--label-lines) * 1.27rem);
+  padding: var(--card-pad);
   border-radius: 24px;
   overflow-wrap: break-word;
 }
+.experience-outcomes summary > span { display: contents; }
 .experience-outcomes strong {
-  display: block;
+  grid-area: stat;
+  align-self: start;
+  justify-self: start;
   background: linear-gradient(90deg, #5fd0c2, #8db6eb);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.75rem);
+  font-size: var(--stat-size);
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -.04em;
+  text-wrap: balance;
 }
-.experience-outcomes small { display: block; margin-top: .55rem; color: #a1a1a6; font-size: .9375rem; font-weight: 500; line-height: 1.35; }
-.experience-story { padding: 0 clamp(20px, 2.2vw, 28px) clamp(16px, 2vw, 22px); color: #a1a1a6; font-size: .9375rem; line-height: 1.5; }
+.experience-outcomes small { grid-area: label; align-self: end; color: #a1a1a6; font-size: .9375rem; font-weight: 500; line-height: 1.35; }
+.experience-outcomes summary::after { grid-area: toggle; align-self: end; }
+/* The text that opens below lines up with the figure and label above it. */
+.experience-story { padding: 0 var(--card-pad) var(--card-pad); color: #a1a1a6; font-size: .9375rem; line-height: 1.5; }
 .experience-story a { margin-top: .25rem; color: #2997FF; }
+@media (max-width: 1068px) {
+  .experience-outcomes { --stat-lines: 1; --label-lines: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 734px) {
+  .experience-outcomes { grid-template-columns: minmax(0, 1fr); }
+}
 /* Sits above the character layer; the character treats its top edge as the floor's far edge. */
 .about-next { position: relative; z-index: 2; }
 .about {
@@ -1642,14 +1688,15 @@ details > summary:hover::after { background-color: color-mix(in srgb, currentCol
   isolation: isolate;
   background: var(--apple-white);
 }
-.about-profile { display: grid; max-width: min(62%, 46rem); gap: clamp(1.2rem, 2.5vw, 1.9rem); }
-#about-title { position: relative; z-index: 2; letter-spacing: -.05em; }
+#about-title { position: relative; z-index: 2; }
+/* The character's layer covers the whole section, not the text column. The two cuts hide it behind
+   either end of the heading while it peeks out from there. */
 .about-roam {
   position: absolute;
   inset: 0;
   z-index: 1;
   overflow: clip;
-  clip-path: inset(0 0 0 var(--peek-cut, 0px));
+  clip-path: inset(0 var(--peek-cut-end, 0px) 0 var(--peek-cut, 0px));
   pointer-events: none;
 }
 .about .expertise { position: relative; z-index: 2; pointer-events: none; }
@@ -1779,40 +1826,37 @@ details > summary:hover::after { background-color: color-mix(in srgb, currentCol
   57% { background-position: 66.6667% 100%; }
   60%, 100% { background-position: 100% 100%; }
 }
-/* About: the roaming character's page. The profile stays on the left with open room beside it, three
-   cards sit below, and a hairline marks the floor above the closing link; the character measures all of these. */
-.credential { margin-top: .5rem; color: var(--apple-ink-2); font-size: 1.0625rem; letter-spacing: -.01em; }
-.credential:first-of-type, .about h2 + .credential { margin-top: 1.4rem; }
-.about-profile .lead {
-  margin: 0 0 1rem;
-  color: var(--apple-ink);
-  font-size: clamp(1.25rem, 1.05rem + .9vw, 1.85rem);
-  line-height: 1.32;
-  letter-spacing: -.02em;
-  font-weight: 500;
-}
-.about-profile .lead + p { max-width: 62ch; color: var(--apple-ink-2); font-size: clamp(1.0625rem, 1rem + .25vw, 1.2rem); line-height: 1.55; }
-.about-hint {
-  display: flex;
-  align-items: center;
-  gap: .65rem;
-  width: fit-content;
-  max-width: 100%;
-  padding: .55rem 1rem .55rem .8rem;
-  border-radius: 1.4rem;
-  background: var(--apple-gray);
+/* About: one centred column. The opening reuses the Purpose page's .page-intro (eyebrow, display heading
+   with the blue period, lead), and the expertise cards stack in the same column below it. Nothing frames
+   the character: it roams the open page on both sides and measures every block here to keep clear of it. */
+.about-credentials { display: grid; justify-items: center; gap: .3rem; }
+.credential { color: var(--apple-ink-2); font-size: 1.0625rem; letter-spacing: -.01em; }
+.about .page-intro .lead { margin-top: clamp(4px, 1vw, 14px); }
+.about-focus {
+  max-width: 46ch;
   color: var(--apple-ink-2);
-  font-size: .9375rem;
-  line-height: 1.35;
+  font-size: clamp(1.0625rem, 1rem + .25vw, 1.2rem);
+  line-height: 1.55;
+  text-wrap: pretty;
 }
-.about-hint-dot { flex: none; width: .55rem; aspect-ratio: 1; border-radius: 50%; background: var(--apple-blue); box-shadow: 0 0 0 4px rgb(0 113 227 / .16); }
+/* How to play: a line of text with a blue dot, without a container. */
+.about-hint { color: var(--apple-ink-2); font-size: .9375rem; line-height: 1.35; text-wrap: balance; }
+.about-hint-dot {
+  display: inline-block;
+  width: .55rem;
+  aspect-ratio: 1;
+  margin-right: .65rem;
+  border-radius: 50%;
+  background: var(--apple-blue);
+  box-shadow: 0 0 0 4px rgb(0 113 227 / .16);
+  vertical-align: middle;
+}
 .about:not(.has-character) .about-hint { display: none; }
-.expertise { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: clamp(12px, 1.4vw, 20px); margin-top: var(--section-space); }
+.expertise { display: grid; gap: .75rem; width: min(100%, 42rem); margin-inline: auto; }
 .expertise details { min-width: 0; border-radius: 22px; background: var(--apple-gray); transition: background-color .25s; }
 .expertise details[open] { background: #ececf0; }
 .expertise summary { padding: clamp(18px, 2vw, 24px); border-radius: 22px; font-size: 1.0625rem; font-weight: 650; letter-spacing: -.012em; }
 .expertise p { padding: 0 clamp(18px, 2vw, 24px) clamp(18px, 2vw, 24px); color: var(--apple-ink-2); line-height: 1.5; }
-.about .section-next { padding-top: clamp(40px, 5vw, 72px); border-top: 1px solid #d2d2d7; }
 
 /* Contact: a black page with a white card, matching Home. */
 .contact {
@@ -1908,14 +1952,13 @@ html:has(:is(#home, #contact):not([hidden])) .footer-links a { color: #2997FF; }
   .pill:active { transform: translateY(1px); box-shadow: none; transition-duration: 0s; }
 }
 @media (max-width: 880px) {
-  .experience-outcomes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .about { --cartoon-size: clamp(48px, 13vw, 72px); }
-  .about-profile { max-width: none; }
   .about .expertise summary { gap: .55rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* The character's floor: the gap between the expertise cards and the closing link. */
-  .about.has-character .about-next { margin-top: max(var(--section-space), calc(var(--cartoon-size) * 1.15 + 16px)); }
+  /* The character's floor: open page between the expertise cards and the closing link, tall enough for
+     its jumps, with no line drawn. Without the character, the closing link keeps the shared spacing. */
+  .about.has-character .about-next { margin-top: calc(var(--cartoon-size) * 1.75 + 8px); padding-top: clamp(40px, 5vw, 72px); }
   @media (max-width: 880px) {
     .about.has-character .about-next { margin-top: max(var(--section-space), calc(var(--cartoon-size) * 2.45)); }
   }
@@ -1985,8 +2028,7 @@ html:has(:is(#home, #contact):not([hidden])) .footer-links a { color: #2997FF; }
   .hero-portrait { margin-inline: auto; margin-bottom: 16px; }
   .hero-actions { justify-content: center; margin-top: clamp(175px, 27svh, 255px); }
   .graph-link-panel { left: 50%; translate: -50% 0; transform-origin: bottom center; }
-  .expertise, .contact-inner { grid-template-columns: 1fr; }
-  .expertise { gap: .75rem; }
+  .contact-inner { grid-template-columns: 1fr; }
 }
 @media (max-width: 900px) {
   /* Chapters become rows: the scene beside its text. */
@@ -1995,16 +2037,8 @@ html:has(:is(#home, #contact):not([hidden])) .footer-links a { color: #2997FF; }
   .chapter-scene { grid-row: 1 / span 3; margin: 0; }
 }
 @media (max-width: 560px) {
-  /* The character stays beside the heading rather than dropping onto its own line. */
-  .highlights-heading { flex-wrap: nowrap; align-items: center; }
-  .highlights-heading h3 { min-width: 0; }
-  .highlights-heading .story-character { --story-size: 88px; }
   .chapter { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .chapter-scene { grid-row: auto; margin-bottom: .85rem; aspect-ratio: 4 / 3; }
-}
-@media (max-width: 480px) {
-  .experience-outcomes { grid-template-columns: 1fr; }
-  .experience-outcomes summary { min-height: 0; }
 }
 @media (max-width: 370px) {
   .brand { gap: .4rem; }
