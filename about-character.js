@@ -384,9 +384,21 @@
     return pathClear(rounded) ? rounded : route;
   }
 
+  // The open stretch between the content and one side of the page (direction 1: right, -1: left),
+  // across the rows from top to bottom. The layout decides where the text sits; this only looks for room.
+  function openSpan(top, bottom, direction) {
+    const { bounds, obstacles } = field;
+    const near = obstacles.filter((rect) => rect.top <= bottom && rect.bottom >= top);
+    return direction > 0
+      ? { from: Math.max(bounds.left, ...near.map((rect) => rect.right)), to: bounds.right }
+      : { from: bounds.left, to: Math.min(bounds.right, ...near.map((rect) => rect.left)) };
+  }
+
+  // Every peek can play on either side of the page.
   function findPeekSpots(cardBoxes, cards, heading, ink, clearance) {
-    const { bounds, size, obstacles, mobile } = field;
+    const { bounds, size, mobile, bio, cardArea } = field;
     const spots = [];
+    const sides = [1, -1];
 
     function add(spot, protectedArea) {
       const points = [spot.entry, spot.hide, spot.lean, spot.exit];
@@ -395,50 +407,64 @@
       spots.push(spot);
     }
 
-    const rightCards = cardBoxes.filter((card) => card.right >= cards.right - 2);
-    if (rightCards.length) {
-      for (const [corner, card] of [['top', rightCards[0]], ['bottom', lastOf(rightCards)]]) {
+    for (const direction of sides) {
+      // Around the outer corners of the cards on this side.
+      const outer = direction > 0 ? cards.right : cards.left;
+      const sideCards = cardBoxes.filter((card) => Math.abs((direction > 0 ? card.right : card.left) - outer) <= 2);
+      if (!sideCards.length) continue;
+      for (const [corner, card] of [['top', sideCards[0]], ['bottom', lastOf(sideCards)]]) {
+        const edge = direction > 0 ? card.right : card.left;
         const depth = Math.min((card.bottom - card.top) * .38, size * .52);
         const y = corner === 'top' ? card.top + depth : card.bottom - depth;
         const entry = {
-          x: card.right - size * .43,
+          x: edge - direction * size * .43,
           y: corner === 'top' ? cards.top - clearance - 4 : cards.bottom + clearance + 4,
         };
         const hide = { x: entry.x, y };
         if (distance(entry, hide) > size * 2.6) continue;
         add({
           id: 'card-' + corner, entry, hide,
-          lean: { x: card.right - size * .064, y },
-          exit: { x: cards.right + clearance + 3, y },
-        }, obstacles[0]);
+          lean: { x: edge - direction * size * .064, y },
+          exit: { x: outer + direction * (clearance + 3), y },
+        }, bio);
       }
     }
 
     if (!mobile) {
       const y = Math.max(bounds.top + 1, (heading.top + heading.bottom) / 2);
       const textInReach = ink.filter((line) => line.bottom >= y - clearance && line.top <= y + clearance);
-      const cut = Math.ceil(Math.max(heading.right, ...textInReach.map((line) => line.right))) + 7;
-      const entry = { x: Math.max(obstacles[0].right + 4, cut + clearance), y };
-      add({
-        id: 'heading', cut, entry,
-        hide: { x: cut - size * .43, y },
-        lean: { x: cut - size * .074, y },
-        exit: { x: Math.min(bounds.right, entry.x + size * .23), y },
-      }, obstacles[1]);
+      for (const direction of sides) {
+        // Behind either end of the heading: the layer is cut off at that edge while the character peeks out.
+        const cut = direction > 0
+          ? Math.ceil(Math.max(heading.right, ...textInReach.map((line) => line.right))) + 7
+          : Math.floor(Math.min(heading.left, ...textInReach.map((line) => line.left))) - 7;
+        const lane = openSpan(y, y, direction);
+        const entry = { x: direction > 0 ? Math.max(lane.from + 4, cut + clearance) : Math.min(lane.to - 4, cut - clearance), y };
+        add({
+          id: 'heading', side: direction, cut, entry,
+          hide: { x: cut - direction * size * .43, y },
+          lean: { x: cut - direction * size * .074, y },
+          exit: { x: Math.max(bounds.left, Math.min(bounds.right, entry.x + direction * size * .23)), y },
+        }, cardArea);
+      }
     }
 
-    const pageRight = bounds.right + clearance;
     const edgeRows = mobile ? [field.floorBottom - 2] : [cards.top - clearance - 4, field.floorBottom - 2];
-    for (const y of edgeRows) {
-      const entry = { x: bounds.right - size * .1, y };
-      const exit = { x: entry.x - size * .46, y };
-      if (!pathClear([exit, entry, { x: bounds.right, y }])) continue;
-      spots.push({
-        id: 'page-edge', entry, exit,
-        hide: { x: pageRight + size * .52, y },
-        lean: { x: pageRight - size * .16, y },
-      });
-      break;
+    for (const direction of sides) {
+      // Past the edge of the page, then leaning back in.
+      const inside = direction > 0 ? bounds.right : bounds.left;
+      const page = inside + direction * clearance;
+      for (const y of edgeRows) {
+        const entry = { x: inside - direction * size * .1, y };
+        const exit = { x: entry.x - direction * size * .46, y };
+        if (!pathClear([exit, entry, { x: inside, y }])) continue;
+        spots.push({
+          id: 'page-edge', entry, exit,
+          hide: { x: page + direction * size * .52, y },
+          lean: { x: page - direction * size * .16, y },
+        });
+        break;
+      }
     }
     return spots;
   }
@@ -446,8 +472,15 @@
   function findCardGames(cardBoxes, cards, clearance) {
     const { size, mobile } = field;
     const games = [];
-    const rows = mobile ? [cards.bottom + clearance + 3] : [cards.bottom + clearance + 3, cards.top - clearance - 3];
+    const below = cards.bottom + clearance + 3;
+    const above = cards.top - clearance - 3;
     for (const card of cardBoxes) {
+      // In and out past an edge no other card covers: with the cards stacked, the bottom of the last
+      // card, and on wide screens the top of the first.
+      const column = cardBoxes.filter((other) => other !== card && other.left < card.right && other.right > card.left);
+      const rows = [];
+      if (!column.some((other) => other.top >= card.bottom)) rows.push(below);
+      if (!mobile && !column.some((other) => other.bottom <= card.top)) rows.push(above);
       const inset = Math.min(size * .44, (card.right - card.left) * .22);
       const left = card.left + inset;
       const right = card.right - inset;
@@ -546,7 +579,7 @@
   }
 
   function findNameHop({ glyphs, perches }, ink, area) {
-    const { bounds, obstacles, size, mobile } = field;
+    const { bounds, size, mobile } = field;
     if (!glyphs.length) return null;
     const protectedInk = [...glyphs, ...ink];
     const rows = [...new Set(glyphs.map((glyph) => glyph.baseline))];
@@ -575,10 +608,9 @@
       const scale = mobile ? Math.min(start === firstD ? .32 : .46, (area.width - edge - 12) / size) : Math.min(.36, 42 / size);
       const liftScale = start === firstD ? .53 : 1;
       const takeoff = { x: edge + size * scale * .55 + 7, y: start.y + size * .12 };
-      const entry = {
-        x: Math.max(obstacles[0].right + 7, takeoff.x + size * .25),
-        y: Math.max(bounds.top + 2, takeoff.y - size * feetOffset),
-      };
+      // The walk-on point is in the open page just past the line's end.
+      const entryY = Math.max(bounds.top + 2, takeoff.y - size * feetOffset);
+      const entry = { x: Math.max(openSpan(entryY, entryY, 1).from + 7, takeoff.x + size * .25), y: entryY };
       const legs = [
         { from: takeoff, to: start, lift: size * .26 * liftScale },
         { from: start, to: finish, lift: size * .14 * liftScale },
@@ -621,27 +653,42 @@
     return null;
   }
 
-  function findPlaySpace(area, cards, heading) {
-    const { bounds, obstacles, size, mobile } = field;
+  // Room for the box, hurdle, and markers scenes. On wide screens: beside the text wherever the margin is wide
+  // enough, the highest spot on each side. Then the floor above the closing link (on phones, a smaller figure).
+  function findPlaySpaces(heading, cards) {
+    const { bounds, size, mobile, bio } = field;
     const side = size * .78;
-    const x = mobile ? area.width / 2 : (obstacles[0].right + bounds.right) / 2;
-    const centerY = mobile
-      ? field.ground - size * (.24 + feetOffset)
-      : Math.max(bounds.top + size * .64, heading.top + size * .72);
-    const y = centerY + size * feetOffset;
-    const left = { x: x - side, y };
-    const right = { x: x + side, y };
-    const entry = { x: left.x, y: centerY };
-    const far = { x: right.x, y: centerY };
     const lift = size * .46;
-    const scale = mobile ? .72 : 1;
-    if (!pathClear([entry, far])) return null;
-    if (mobile) {
-      if (y - lift - size * scale < cards.bottom + 4) return null;
-    } else if (!pathClear([entry, { x: entry.x, y: centerY - lift }, { x: far.x, y: centerY - lift }, far])) {
-      return null;
+    const spaces = [];
+    const place = (x, centerY, scale) => {
+      const y = centerY + size * feetOffset;
+      return { x, y, entry: { x: x - side, y: centerY }, left: { x: x - side, y }, right: { x: x + side, y }, scale };
+    };
+    if (!mobile) {
+      for (const direction of [1, -1]) {
+        for (let centerY = Math.max(bounds.top + size * .64, heading.top + size * .72); centerY < bio.bottom; centerY += size / 4) {
+          const top = centerY - lift;
+          const { from, to } = openSpan(top, centerY, direction);
+          const space = place((from + to) / 2, centerY, 1);
+          const far = { x: space.right.x, y: centerY };
+          if (!pathClear([space.entry, { x: space.entry.x, y: top }, { x: far.x, y: top }, far, space.entry])) continue;
+          spaces.push(space);
+          break;
+        }
+      }
     }
-    return { x, y, entry, left, right, scale };
+    const floor = place((bounds.left + bounds.right) / 2, field.ground - size * (.24 + feetOffset), mobile ? .72 : 1);
+    if (pathClear([floor.entry, { x: floor.right.x, y: floor.entry.y }]) && floor.y - lift - size * floor.scale >= cards.bottom + 4) {
+      spaces.push({ ...floor, floor: true });
+    }
+    return spaces;
+  }
+
+  // The rows of the character's layer that are on screen below the header, with room for the whole figure.
+  function visibleRows() {
+    const offset = roamTop - scrollY;
+    const top = headerSticky ? headerHeight : Math.max(0, headerHeight - scrollY);
+    return { top: top - offset + field.size * .5, bottom: innerHeight - offset - field.size * .5 };
   }
 
   function cacheGeometry(area = roam.getBoundingClientRect()) {
@@ -685,7 +732,22 @@
         top: Math.floor(box.top - area.top),
         bottom: Math.ceil(box.bottom - area.top),
     });
-    const bio = relative(profile.getBoundingClientRect());
+    const expand = ({ left, right, top, bottom }) => ({
+      left: left - clearance,
+      right: right + clearance,
+      top: top - clearance,
+      bottom: bottom + clearance,
+    });
+    // The profile is measured block by block (eyebrow, heading, credentials, paragraphs, hint), wherever the
+    // layout puts them, so the character can come as close to a short line as to a long one.
+    const blocks = [...profile.children].map((block) => block.getBoundingClientRect())
+      .filter((box) => box.width && box.height).map(relative);
+    const bio = {
+      left: Math.min(...blocks.map((box) => box.left)),
+      right: Math.max(...blocks.map((box) => box.right)),
+      top: Math.min(...blocks.map((box) => box.top)),
+      bottom: Math.max(...blocks.map((box) => box.bottom)),
+    };
     const cards = relative(expertise.getBoundingClientRect());
     const cardBoxes = [...expertise.querySelectorAll('details')].map((card) => relative(card.getBoundingClientRect()));
     const inkRects = (element) => {
@@ -695,25 +757,29 @@
     };
     const heading = relative(title.getBoundingClientRect());
     const headingLines = inkRects(title);
-    const headingInk = { ...heading, right: Math.max(heading.left, ...headingLines.map((line) => line.right)) };
+    const headingInk = {
+      ...heading,
+      left: Math.min(heading.right, ...headingLines.map((line) => line.left)),
+      right: Math.max(heading.left, ...headingLines.map((line) => line.right)),
+    };
     const bounds = { left: clearance, right: Math.floor(area.width) - clearance, top: clearance, bottom: Math.floor(area.height) - clearance };
     // The closing "Next" link is the far edge of the floor: the character stands on top of it, never over it.
     const next = nextLink ? relative(nextLink.getBoundingClientRect()) : null;
     const ground = next ? next.top : Math.floor(area.height);
     const floorBottom = Math.min(bounds.bottom, ground - clearance);
     const mobile = mobileLayout.matches;
-    const key = JSON.stringify([size, bounds, bio, cards, cardBoxes, headingLines, next, mobile, preference.matches]);
+    const key = JSON.stringify([size, bounds, blocks, cards, cardBoxes, headingLines, next, mobile, preference.matches]);
     if (field?.key === key) {
       updatePlayback();
       return;
     }
 
-    const obstacles = [bio, cards, next].filter(Boolean).map(({ left, right, top, bottom }) => ({
-      left: left - clearance,
-      right: right + clearance,
-      top: top - clearance,
-      bottom: bottom + clearance,
-    }));
+    if (field && field.mobile !== mobile) position = null;
+    const obstacles = [...blocks, cards, next].filter(Boolean).map(expand);
+    field = {
+      key, bounds, obstacles, size, mobile, ground, floorBottom,
+      width: Math.floor(area.width), bio: expand(bio), cardArea: expand(cards),
+    };
     const zones = [];
     function addZone(id, left, top, right, bottom) {
       left = Math.max(left, bounds.left) + 1;
@@ -731,26 +797,34 @@
         addZone(id + group, bounds.left + span * group / 3, top, bounds.left + span * (group + 1) / 3, bottom);
       }
     }
-    const middle = (cards.top + cards.bottom) / 2;
-    addZone('edge-high', cards.right + clearance, cards.top - clearance - 5, bounds.right, middle);
-    addZone('edge-low', cards.right + clearance, middle, bounds.right, cards.bottom + clearance + 5);
-    if (!mobile) {
-      const center = (bio.top + bio.bottom) / 2;
-      const left = bio.right + clearance;
-      const midX = (left + bounds.right) / 2;
-      for (const [row, top, bottom] of [['high', bio.top, center], ['low', center, bio.bottom + clearance]]) {
-        addZone('beside-' + row + '-near', left, top, midX, bottom);
-        addZone('beside-' + row + '-far', midX, top, bounds.right, bottom);
+    // Lanes of open page beside the profile and beside the cards, on both sides of the page.
+    const profileMiddle = (bio.top + bio.bottom) / 2;
+    const cardsMiddle = (cards.top + cards.bottom) / 2;
+    for (const [id, top, bottom, split] of [
+      ['beside-high', bio.top, profileMiddle, true],
+      ['beside-low', profileMiddle, bio.bottom + clearance, true],
+      ['edge-high', cards.top - clearance - 5, cardsMiddle, false],
+      ['edge-low', cardsMiddle, cards.bottom + clearance + 5, false],
+    ]) {
+      for (const direction of [1, -1]) {
+        const { from, to } = openSpan(top, bottom, direction);
+        const name = id + (direction > 0 ? '-right' : '-left');
+        if (!split) {
+          addZone(name, from, top, to, bottom);
+          continue;
+        }
+        const middle = (from + to) / 2;
+        addZone(name + (direction > 0 ? '-near' : '-far'), from, top, middle, bottom);
+        addZone(name + (direction > 0 ? '-far' : '-near'), middle, top, to, bottom);
       }
     }
+    field.zones = zones;
 
-    if (field && field.mobile !== mobile) position = null;
-    field = { key, bounds, obstacles, zones, size, mobile, ground, floorBottom };
     const ink = [...profile.querySelectorAll('p, a, button')].flatMap(inkRects);
     field.peeks = findPeekSpots(cardBoxes, cards, headingInk, [...ink, ...headingLines], clearance);
     field.cardGames = findCardGames(cardBoxes, cards, clearance);
     field.nameHop = findNameHop(measureHeading(area), ink, area);
-    field.playSpace = findPlaySpace(area, cards, heading);
+    field.playSpaces = findPlaySpaces(heading, cards);
     if (peek || nameHop) {
       if (nameHop?.kind === 'letters') {
         playPass = 0;
@@ -773,10 +847,13 @@
       facing = 1;
       depthScale = 1;
       recentStops.length = 0;
-      const start = mobile
-        ? { x: bounds.left + span * .18, y: (floorBottom + cards.bottom + clearance) / 2 }
-        : { x: bio.right + clearance + 12, y: Math.max(bounds.top, (heading.top + heading.bottom) / 2) };
-      if (pointClear(start)) {
+      // Phones start on the floor; wider screens just past either end of the heading, right side first.
+      const row = Math.max(bounds.top, (heading.top + heading.bottom) / 2);
+      const start = (mobile
+        ? [{ x: bounds.left + span * .18, y: (floorBottom + cards.bottom + clearance) / 2 }]
+        : [{ x: openSpan(row, row, 1).from + 12, y: row }, { x: openSpan(row, row, -1).to - 12, y: row }]
+      ).find(pointClear);
+      if (start) {
         position = start;
         recentStops.push({ id: zones.find((zone) => contains(zone, start))?.id, point: start });
       } else {
@@ -824,23 +901,36 @@
     return Boolean(peek?.spot.game || trip?.scene?.game);
   }
 
-  function playCardGame() {
+  // A peek the visitor asked for (by clicking) plays to the end, like the card game.
+  function playingPeekaboo() {
+    return playingCardGame() || Boolean(peek?.spot.asked || trip?.scene?.asked);
+  }
+
+  function nearestOnScreen(spots) {
+    return spots.filter(({ entry, exit = entry }) => sceneIsVisible(entry) && sceneIsVisible(exit))
+      .sort((a, b) => distance(position, a.entry) - distance(position, b.entry));
+  }
+
+  // Peekaboo: hide behind the nearest card on screen. With no card in view (the cards sit below the text),
+  // hide behind the heading or the page edge instead.
+  function playPeekaboo() {
     if (!pointClear(position)) return false;
-    const candidates = field.cardGames.filter(({ entry, exit }) => sceneIsVisible(entry) && sceneIsVisible(exit));
-    candidates.sort((a, b) => distance(position, a.entry) - distance(position, b.entry));
-    for (const spot of candidates) {
-      if (distance(position, spot.entry) < 2) {
-        trip = null;
-        startPeek(spot);
+    for (const spots of [field.cardGames, field.peeks]) {
+      for (const candidate of nearestOnScreen(spots)) {
+        const spot = candidate.game ? candidate : { ...candidate, asked: true };
+        if (distance(position, spot.entry) < 2) {
+          trip = null;
+          startPeek(spot);
+          return true;
+        }
+        const approach = planTrip(spot.id, spot.entry, spot);
+        if (!approach) continue;
+        approach.duration = Math.max(380, approach.duration * .65);
+        approach.speed /= .65;
+        approach.fast = true;
+        trip = approach;
         return true;
       }
-      const approach = planTrip(spot.id, spot.entry, spot);
-      if (!approach) continue;
-      approach.duration = Math.max(380, approach.duration * .65);
-      approach.speed /= .65;
-      approach.fast = true;
-      trip = approach;
-      return true;
     }
     return false;
   }
@@ -852,19 +942,21 @@
       if (planned) return planned;
       nextNameHopAt = simulationTime + 3500;
     }
-    const floor = field.playSpace;
     const kind = routineLength[playPass];
-    if (floor && kind !== 'letters' && simulationTime >= nextNameHopAt && sceneIsVisible(floor.entry) &&
-        readySheets.has(sheets.routine) &&
+    if (kind !== 'letters' && simulationTime >= nextNameHopAt && readySheets.has(sheets.routine) &&
         (kind !== 'markers' || readySheets.has(sheets.skater) || unavailableSheets.has(sheets.skater))) {
-      const spot = { id: 'equipment', kind, ...floor };
-      if (distance(position, spot.entry) < 2) {
-        startEquipment(spot);
-        return null;
+      // The nearest room for the scene that the visitor can see.
+      for (const space of nearestOnScreen(field.playSpaces)) {
+        const spot = { id: 'equipment', kind, ...space };
+        if (distance(position, spot.entry) < 2) {
+          startEquipment(spot);
+          return null;
+        }
+        const planned = planTrip(spot.id, spot.entry, spot);
+        if (planned) return planned;
       }
-      const planned = planTrip(spot.id, spot.entry, spot);
-      if (planned) return planned;
     }
+    const floor = field.playSpaces.find((space) => space.floor);
     if (floor && field.mobile && simulationTime >= nextGreetingAt && readySheets.has(sheets.greet) &&
         (kind !== 'letters' || !headingVisible)) {
       const { bounds, size } = field;
@@ -881,8 +973,10 @@
       }
     }
     if (simulationTime >= nextPeekAt) {
-      const alternatives = field.peeks.filter((spot) => spot.id !== lastPeek);
-      const spots = alternatives.length ? alternatives : [...field.peeks];
+      // Peek where the visitor can see it, not at the same kind of spot twice running; the first peek is at the nearer page edge.
+      const onScreen = nearestOnScreen(field.peeks);
+      const alternatives = onScreen.filter((spot) => spot.id !== lastPeek);
+      const spots = alternatives.length ? alternatives : onScreen;
       const edgeIndex = lastPeek ? -1 : spots.findIndex((spot) => spot.id === 'page-edge');
       if (edgeIndex >= 0) {
         const [edge] = spots.splice(edgeIndex, 1);
@@ -896,16 +990,23 @@
       }
       nextPeekAt = simulationTime + 4500;
     }
-    const fresh = [];
-    const visited = [];
-    for (const zone of field.zones) {
-      const options = recentStops.some((stop) => stop.id === zone.id) ? visited : fresh;
-      options.push(zone);
-    }
-    for (const options of [fresh, visited]) {
+    // Wander where the visitor can see the whole figure, preferring places it hasn't stopped at lately.
+    // Only when nothing on screen is open or reachable does it walk out of view.
+    const screen = visibleRows();
+    const choices = field.zones.map((zone) => {
+      const top = Math.max(zone.top, screen.top);
+      const bottom = Math.min(zone.bottom, screen.bottom);
+      const onScreen = bottom > top;
+      return {
+        zone, onScreen,
+        fresh: !recentStops.some((stop) => stop.id === zone.id),
+        end: { x: randomBetween(zone.left, zone.right), y: onScreen ? randomBetween(top, bottom) : randomBetween(zone.top, zone.bottom) },
+      };
+    });
+    for (const [onScreen, fresh] of [[true, true], [true, false], [false, true], [false, false]]) {
+      const options = choices.filter((choice) => choice.onScreen === onScreen && choice.fresh === fresh);
       while (options.length) {
-        const [zone] = options.splice(Math.floor(Math.random() * options.length), 1);
-        const end = { x: randomBetween(zone.left, zone.right), y: randomBetween(zone.top, zone.bottom) };
+        const [{ zone, end }] = options.splice(Math.floor(Math.random() * options.length), 1);
         if (distance(position, end) < field.size * .5 || !pointClear(end)) continue;
         if (recentStops.some((stop) => distance(stop.point, end) < field.size * .35)) continue;
         const planned = planTrip(zone.id, end);
@@ -1320,11 +1421,11 @@
       startWave(direction, { front: true, waking: true });
       return true;
     }
-    if (gesture?.waking || playingCardGame() || (nameHop && !nameHop.interactive)) return false;
+    if (gesture?.waking || playingPeekaboo() || (nameHop && !nameHop.interactive)) return false;
     if (activate) {
       hovered = false;
       beginGesture(turnSteps(direction), { complete: () => {
-        if (!peek && playCardGame()) nameHop = null;
+        if (!peek && playPeekaboo()) nameHop = null;
         else startWave(direction, { front: true, turned: true });
       } });
     } else {
@@ -1360,7 +1461,7 @@
     }
     if (idleTime === Infinity || visitorNear || hovered || peek || !sceneIsVisible(position)) return false;
     idleTime += delta;
-    if (idleTime < idleDelay || nameHop || playingCardGame() || !readySheets.has(sheets.sleepy)) return false;
+    if (idleTime < idleDelay || nameHop || playingPeekaboo() || !readySheets.has(sheets.sleepy)) return false;
     // A new interaction must re-arm the timer after each routine.
     idleTime = Infinity;
     beginGesture(turnSteps(facing), { idle: true, complete: () => { sleepy = { index: 0, time: 0 }; } });
@@ -1438,7 +1539,7 @@
     const playing = playingCardGame();
     const braking = gesture && gesture.braking < brakeDuration;
     const cue = gesture && !braking ? gesture.steps[gesture.index] : null;
-    const seated = hovered && !gesture && !sleepy && !playing;
+    const seated = hovered && !gesture && !sleepy && !playingPeekaboo();
     const step = gesture ? null : nameHop?.steps[nameHop.index] ?? peek?.steps[peek.index];
     const stopPose = lookingAtStop && restTime < 520 && readySheets.has(sheets.routine) ? 'lookGaze' : activities[activityIndex];
     const sleepyPose = sleepy && sleepyRoutine[sleepy.index][0];
@@ -1458,7 +1559,10 @@
     const hopHeight = nameHop?.height ?? 0;
     setStyle(roam, '--shadow-drop', hopHeight / depthScale + 'px');
     setStyle(roam, '--shadow-opacity', step?.climbing ? '0' : (.20 * depthScale * (1 - hopHeight / field.size)).toFixed(3));
-    setStyle(roam, '--peek-cut', (peek?.spot.cut ?? 0) + 'px');
+    // Behind the heading, the layer is cut off at its edge: from the left for the right end, from the right for the left end.
+    const cut = peek?.spot.cut;
+    setStyle(roam, '--peek-cut', (cut !== undefined && peek.spot.side > 0 ? cut : 0) + 'px');
+    setStyle(roam, '--peek-cut-end', (cut !== undefined && peek.spot.side < 0 ? field.width - cut : 0) + 'px');
     const progress = step ? elapsed / step.duration : 0;
     if (step?.grip) {
       setStyle(sprite, 'clip-path', '');
@@ -1508,7 +1612,7 @@
 
   function canPlay() {
     return inView && !view.hidden && !document.hidden && !preference.matches &&
-      (!hovered || gesture || playingCardGame()) && (!resting || gesture);
+      (!hovered || gesture || playingPeekaboo()) && (!resting || gesture);
   }
 
   function tick(now) {
@@ -1553,7 +1657,7 @@
   }
 
   actor.addEventListener('pointerenter', (event) => {
-    if (event.pointerType === 'touch' || nameHop || peek || playingCardGame() || preference.matches) return;
+    if (event.pointerType === 'touch' || nameHop || peek || playingPeekaboo() || preference.matches) return;
     const point = { x: event.clientX, y: event.clientY };
     if (releasedAt && distance(releasedAt, point) < 3) return;
     hoverOrigin = point;
@@ -1675,7 +1779,8 @@
   const resize = new ResizeObserver(measureField);
   resize.observe(roam);
   resize.observe(profile);
-  resize.observe(title);
+  // Each block of the profile too: a centred line can change width without the column changing size.
+  [...profile.children].forEach((block) => resize.observe(block));
   resize.observe(expertise);
   if (nextLink) resize.observe(nextLink);
   expertise.querySelectorAll('details').forEach((card) => resize.observe(card));
