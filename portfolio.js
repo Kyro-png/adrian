@@ -43,13 +43,9 @@ const projectLinkNotice = document.getElementById('project-link-notice');
 const projectsView = projectLinkNotice.closest('[data-portfolio-view]');
 // Reuse this script's ?v= cache-busting query for the lazy-loaded graph bundles.
 const assetVersion = document.currentScript ? new URL(document.currentScript.src).search : '';
-// Phones, Data Saver, and slow connections get the flat 2D graph (about a fifth of the download).
-// The 3D graph needs the two Three.js bundles first.
-const connection = navigator.connection;
-const lightGraph = matchMedia('(max-width: 680px)').matches || connection?.saveData === true ||
-  ['slow-2g', '2g', '3g'].includes(connection?.effectiveType);
-const graphScripts = (lightGraph ? ['hero-motion-lite.js'] : ['hero-graph-core.js', 'hero-graph-renderer.js', 'hero-motion.js'])
-  .map((file) => file + assetVersion);
+// Every screen gets the same 3D graph, phones included, so its design never changes between devices. It needs
+// the two Three.js bundles first, and draws in 2D only where the browser can't draw 3D (no WebGL).
+const graphScripts = ['hero-graph-core.js', 'hero-graph-renderer.js', 'hero-motion.js'].map((file) => file + assetVersion);
 let loadedGraphScripts = 0;
 let graphLoading = false;
 let homeIntroPlayed = false;
