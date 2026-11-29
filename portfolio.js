@@ -210,7 +210,7 @@ async function loadHomeGraph() {
   graphLoading = false;
 }
 
-function showView({ hash, view, target }, moveFocus = false, fromGraph = false) {
+function showView({ hash, view, target }, moveFocus = false, fromGraph = false, smooth = moveFocus) {
   if (hash === currentHash) return;
   const changedView = view !== currentView;
   const project = target.closest('.project');
@@ -274,7 +274,7 @@ function showView({ hash, view, target }, moveFocus = false, fromGraph = false) 
     }
   }
 
-  const behavior = moveFocus && !changedView && !reducedMotion.matches ? 'smooth' : 'instant';
+  const behavior = smooth && !changedView && !reducedMotion.matches ? 'smooth' : 'instant';
   highlightArrival(project, fromGraph);
   if (sectionLink) window.scrollTo({ top: 0, behavior });
   else target.scrollIntoView({ block: 'start', behavior });
@@ -291,11 +291,11 @@ function showView({ hash, view, target }, moveFocus = false, fromGraph = false) 
   }
 }
 
-function navigateTo(route, fromGraph = false) {
+function navigateTo(route, fromGraph = false, keepFocus = false) {
   if (location.hash !== route.hash) history.pushState(null, '', route.hash);
   projectLinkNotice.hidden = true;
   currentHash = undefined;
-  showView(route, true, fromGraph);
+  showView(route, !keepFocus, fromGraph, true);
 }
 
 function setGraphMenu(open) {
@@ -351,7 +351,9 @@ document.addEventListener('click', (event) => {
     const route = routeFor(link.hash);
     if (!route) return;
     event.preventDefault();
-    navigateTo(route, Boolean(link.closest('.graph-link-panel, .graph-spotlight')));
+    // The progress bar's arrows keep keyboard focus, so pressing again steps to the next project.
+    const stepping = Boolean(link.closest('.project-progress') && route.target.closest('.project'));
+    navigateTo(route, Boolean(link.closest('.graph-link-panel, .graph-spotlight')), stepping);
   }
 });
 window.addEventListener('hashchange', () => showLocation(true));
@@ -441,7 +443,11 @@ function enableProjectProgress() {
   const label = bar.querySelector('.progress-label');
   const previous = bar.querySelector('[data-progress-prev]');
   const next = bar.querySelector('[data-progress-next]');
+  const status = bar.querySelector('[data-progress-status]');
   const segments = projects.map(() => track.appendChild(document.createElement('li')));
+  // Focus stays on an arrow after a press, so screen readers hear where it landed instead.
+  let announce = '';
+  for (const step of [previous, next]) step.addEventListener('click', () => { announce = step.hash; });
   const titleOf = (project) => project.querySelector('.project-name')?.textContent.trim() || project.id;
   let tops = [];
   let finishTop = 0;
@@ -471,11 +477,16 @@ function enableProjectProgress() {
     label.setAttribute('aria-label', `All projects. Viewing ${index + 1} of ${total}: ${title}`);
     previous.href = before ? '#' + before.id : '#results';
     previous.setAttribute('aria-label', before ? `Previous project: ${titleOf(before)}` : 'All projects');
-    // The last project has nothing after it, so "next" steps aside.
+    // The last project has nothing after it, so "next" steps aside and hands keyboard focus to "previous".
+    if (!after && document.activeElement === next) previous.focus();
     next.hidden = !after;
     if (after) {
       next.href = '#' + after.id;
       next.setAttribute('aria-label', `Next project: ${titleOf(after)}`);
+    }
+    if (status && announce === '#' + projects[index].id) {
+      status.textContent = `${title}, ${index + 1} of ${total}`;
+      announce = '';
     }
     if (visible) squash(count, { amount: .4 });
   }
@@ -496,9 +507,13 @@ function enableProjectProgress() {
     const row = tops.flatMap((top, i) => Math.abs(top - rowTop) < 2 ? [i] : []);
     const rowEnd = Math.min(finishTop, ...tops.filter((top) => top > rowTop + 2));
     const rowFill = Math.min(1, Math.max(0, (line - rowTop) / Math.max(1, rowEnd - rowTop)));
-    // Within a row, name the project the reader opened; otherwise the first one.
+    // Within a row, name the project the reader opened. While scrolling toward one further on, name the
+    // row's last project, so the count never steps backwards on the way (4/7 → 3/7 → 5/7); otherwise the first.
     const opened = currentHash && document.getElementById(currentHash.slice(1))?.closest('.project');
-    const index = row.find((i) => projects[i] === opened) ?? row[0] ?? -1;
+    const openedIndex = projects.indexOf(opened);
+    const index = !row.length ? -1
+      : row.includes(openedIndex) ? openedIndex
+      : openedIndex > row.at(-1) ? row.at(-1) : row[0];
     segments.forEach((segment, i) => {
       const fill = row.includes(i) ? rowFill : tops[i] < rowTop ? 1 : 0;
       segment.style.setProperty('--fill', fill.toFixed(3));
